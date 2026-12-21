@@ -1,7 +1,9 @@
 name: kokoro-fastapi-gpu
 services:
   kokoro-tts:
-    image: ghcr.io/remsky/kokoro-fastapi-gpu:${VERSION:-latest}
+    # The fork's own name: the image is built here (cu128 for the RTX 50, `phonemes` in the word timestamps, see
+    # FORK.md). Under the upstream name a `docker compose pull` would replace it with the upstream image
+    image: gaile/kokoro-fastapi-gpu:cu128-phonemes
     build:
       context: ../..
       dockerfile: docker/gpu/Dockerfile.optimized
@@ -13,8 +15,6 @@ services:
       args:
         GPU_EXTRA: gpu-cu128
         CUDA_VERSION: 12.9.1
-    volumes:
-      - ../../web:/app/web  # hot reload changes to web player code
     restart: unless-stopped
     ports:
       - "127.0.0.1:8880:8880"
@@ -22,10 +22,18 @@ services:
       - path: ../../.env
         required: false
     environment:  # full list in docs/configuration.md
-      - API_LOG_LEVEL=DEBUG
+      - API_LOG_LEVEL=INFO  # DEBUG wrote every synthesized text into the log; INFO keeps the first 50 chars of a chunk
       # - ENABLE_INNO_TUNER=true
       # - ALLOW_DEV_UNLOAD=true
       # - ENABLE_DEBUG_ENDPOINTS=true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8880/health"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    # 3.0 GB was the most in 30 days (working set, 2026-12-21)
+    mem_limit: 8g
     deploy:
       resources:
         reservations:
@@ -37,6 +45,6 @@ services:
 
 networks:
   default:
-    external:
-      name: kokoro-net
+    name: kokoro-net
+    external: true
 # docker network create kokoro-net
