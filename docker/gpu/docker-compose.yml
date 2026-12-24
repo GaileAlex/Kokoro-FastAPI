@@ -6,15 +6,9 @@ services:
     image: gaile/kokoro-fastapi-gpu:cu128-phonemes
     build:
       context: ../..
-      dockerfile: docker/gpu/Dockerfile.optimized
-      cache_from:
-        - ghcr.io/remsky/kokoro-fastapi-cache:gpu-amd64
-        - ghcr.io/remsky/kokoro-fastapi-cache:gpu-arm64
-      # Default builds cu126 wheels, multi-arch (Maxwell through Ada: GTX 9xx, 10xx, 20xx, 30xx, 40xx).
-      # Temp fix for NVIDIA Blackwell / RTX 50-series, uncomment:
+      dockerfile: docker/gpu/Dockerfile.fork
       args:
-        GPU_EXTRA: gpu-cu128
-        CUDA_VERSION: 12.9.1
+        KOKORO_VERSION: 0.11.0  # as in the file VERSION, the build checks it
     restart: unless-stopped
     ports:
       - "127.0.0.1:8880:8880"
