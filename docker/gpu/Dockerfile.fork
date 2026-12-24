@@ -1,0 +1,13 @@
+# syntax=docker/dockerfile:1
+
+# The image of the fork: the image the authors publish for the same release (cu128, for the RTX 50) with the code of this
+# repository over it. The dependencies, the model and the voices come from their image, nothing is compiled here
+ARG KOKORO_VERSION
+FROM ghcr.io/remsky/kokoro-fastapi-gpu:v${KOKORO_VERSION}-cu128
+
+# The code of one release over the dependencies of another may start and break later: the build stops instead
+COPY VERSION /tmp/VERSION
+RUN [ "$(cat /tmp/VERSION)" = "$(cat VERSION)" ] || { \
+    echo "The image is $(cat VERSION), the code is $(cat /tmp/VERSION): set KOKORO_VERSION in docker-compose.yml"; exit 1; }
+
+COPY --exclude=models --exclude=voices --chown=appuser:appuser api/src ./api/src
